@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Go To My Todo App — Focus on what matters</title>
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light"
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #1d2939;
+            background: #f5f7fb;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            --ink: #1d2939;
+            --muted: #667085;
+            --line: #e7ebf2;
+            --blue: #4263eb;
+            --blue-dark: #3451cf;
+            --surface: #ffffff;
+            --shadow: 0 18px 50px rgba(27, 39, 68, 0.07), 0 2px 8px rgba(27, 39, 68, 0.035);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            overflow-x: hidden !important;
+        }
+
+        input {
+            overflow: hidden !important;
+        }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            background:
+                radial-gradient(ellipse at 50% -18%, rgba(86, 119, 255, 0.12), transparent 39rem),
+                #f5f7fb;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        .app-shell {
+            width: min(100% - 40px, 920px);
+            margin: 0 auto;
+            padding: 48px 0 72px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 48px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--ink);
+            font-size: 14px;
+            font-weight: 750;
+            letter-spacing: 0.035em;
+            white-space: nowrap;
+        }
+
+        .brand-name {
+            display: flex;
+            gap: 4px;
+        }
+
+        .brand-name span:nth-child(1) {
+            color: #29364d;
+        }
+
+        .brand-name span:nth-child(2) {
+            color: #69758a;
+        }
+
+        .brand-name span:nth-child(3) {
+            color: var(--blue);
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--blue);
+            box-shadow: 0 5px 12px rgba(66, 99, 235, 0.25);
+        }
+
+        .brand-mark svg {
+            width: 19px;
+            height: 19px;
+        }
+
+        .topbar-note {
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 550;
+        }
+
+        #themeToggle {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 auto;
+            place-items: center;
+            margin-left: auto;
+            border: 1px solid #e1e6f0;
+            border-radius: 11px;
+            background: #fff;
+            color: #4b5c78;
+            cursor: pointer;
+            transition: background 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease;
+        }
+
+        #themeToggle:hover {
+            transform: translateY(-1px);
+            border-color: #cbd4ff;
+            background: #f5f7ff;
+            color: var(--blue);
+        }
+
+        #themeToggle:focus-visible {
+            outline: 3px solid rgba(66, 99, 235, 0.3);
+            outline-offset: 2px;
+        }
+
+        #themeToggle svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        #themeToggle .moon-icon,
+        html[data-theme="dark"] #themeToggle .sun-icon {
+            display: none;
+        }
+
+        html[data-theme="dark"] #themeToggle .moon-icon {
+            display: block;
+        }
+
+        .page-heading {
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            margin: 0 0 10px;
+            color: var(--blue);
+            font-size: 11px;
+            font-weight: 750;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--ink);
+            font-size: clamp(30px, 5vw, 42px);
+            font-weight: 720;
+            letter-spacing: -0.055em;
+            line-height: 1.12;
+        }
+
+        .subtitle {
+            margin: 12px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .composer,
+        .task-panel {
+            border: 1px solid rgba(226, 231, 240, 0.9);
+            border-radius: 18px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .composer {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 170px auto;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border-color: #d7e0ff;
+            background: linear-gradient(135deg, #ffffff 35%, #f7f8ff 100%);
+            box-shadow: 0 12px 30px rgba(48, 73, 158, 0.09), 0 2px 6px rgba(27, 39, 68, 0.04);
+        }
+
+        .field-wrap {
+            min-width: 0;
+        }
+
+        .field-label {
+            display: block;
+            margin: 0 0 7px 2px;
+            color: #4b5870;
+            font-size: 11px;
+            font-weight: 720;
+            letter-spacing: 0.035em;
+            text-transform: uppercase;
+        }
+
+        .composer input {
+            width: 100%;
+            height: 49px;
+            padding: 0 14px;
+            border: 1.5px solid #c8d3f0;
+            border-radius: 11px;
+            outline: 0;
+            background: #fff;
+            color: #18243a;
+            font-size: 14px;
+            font-weight: 550;
+            box-shadow: 0 2px 5px rgba(31, 51, 104, 0.04);
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        }
+
+        .composer input::placeholder {
+            color: #707d92;
+            font-weight: 450;
+        }
+
+        .composer input:focus {
+            border-color: #5978ef;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(66, 99, 235, 0.15), 0 3px 8px rgba(31, 51, 104, 0.07);
+        }
+
+        .composer input[type="date"] {
+            color: #344054;
+            color-scheme: light;
+            cursor: pointer;
+        }
+
+        .composer input[type="date"]:invalid {
+            color: #707d92;
+        }
+
+        #addBtn {
+            display: inline-flex;
+            height: 45px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            align-self: end;
+            padding: 0 17px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--blue);
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 680;
+            white-space: nowrap;
+            box-shadow: 0 5px 12px rgba(66, 99, 235, 0.2);
+            transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+        }
+
+        #addBtn:hover {
+            transform: translateY(-1px);
+            background: var(--blue-dark);
+            box-shadow: 0 8px 17px rgba(66, 99, 235, 0.25);
+        }
+
+        #addBtn:active {
+            transform: translateY(0);
+        }
+
+        #addBtn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .task-panel {
+            overflow: hidden;
+            padding: 22px 24px 12px;
+        }
+
+        .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding-bottom: 19px;
+            border-bottom: 1px solid #eef0f5;
+        }
+
+        .panel-title {
+            margin: 0;
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .progress-summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 550;
+            white-space: nowrap;
+        }
+
+        .progress-track {
+            width: 82px;
+            height: 6px;
+            overflow: hidden;
+            border-radius: 99px;
+            background: #e9edf5;
+        }
+
+        #progressBar {
+            display: block;
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #5575f4, #7d93ff);
+            transition: width 300ms ease;
+        }
+
+        #progressCount {
+            min-width: 42px;
+            color: #475467;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
+
+        #container,
+        #completedContainer {
+            display: flex !important;
+            flex-direction: column;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+        }
+
+        #container > .task-row,
+        #completedContainer > .completed-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto auto;
+            min-height: 66px;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 10px;
+            margin: 0;
+            border-bottom: 1px solid #f0f2f6;
+            color: #263348;
+            font-size: 14px;
+            font-weight: 560;
+            line-height: 1.5;
+            transition: background 160ms ease, padding 160ms ease;
+            animation: task-enter 220ms ease both;
+        }
+
+        #container > .task-row:hover,
+        #completedContainer > .completed-row:hover {
+            padding-right: 14px;
+            padding-left: 14px;
+            background: #f9faff;
+        }
+
+        .task-copy {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            color: #202c40;
+            font-size: 14px;
+            font-weight: 620;
+        }
+
+        #container > .task-row > input[type="text"] {
+            width: 100%;
+            max-width: 360px;
+            min-width: 0;
+            height: 40px;
+            padding: 0 11px;
+            border: 1px solid #c8d3f0;
+            border-radius: 9px;
+            outline: 0;
+            background: #fff;
+            color: #202c40;
+            font-size: 13px;
+            box-shadow: 0 2px 5px rgba(31, 51, 104, 0.04);
+            transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        #container > .task-row > input[type="text"]:focus {
+            border-color: #5978ef;
+            box-shadow: 0 0 0 3px rgba(66, 99, 235, 0.13);
+        }
+
+        .task-date {
+            color: #4a5870;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .task-date strong,
+        .task-status-label {
+            margin-right: 4px;
+            color: #69758a;
+            font-size: 10px;
+            font-weight: 750;
+            letter-spacing: 0.045em;
+            text-transform: uppercase;
+        }
+
+        .task-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #4a5870;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .check-box {
+            width: 18px;
+            height: 18px;
+            flex: 0 0 auto;
+            margin: 0;
+            accent-color: var(--blue);
+            cursor: pointer;
+        }
+
+        .task-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #container button,
+        #completedContainer button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 6px 9px;
+            border: 1px solid #e8ebf2;
+            border-radius: 8px;
+            background: #fff;
+            color: #4f5c70;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 650;
+            transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+        }
+
+        #container button svg,
+        #completedContainer button svg {
+            width: 14px;
+            height: 14px;
+            flex: 0 0 auto;
+        }
+
+        #container button:hover,
+        #completedContainer button:hover {
+            border-color: #cbd4ff;
+            background: #f4f6ff;
+            color: var(--blue);
+        }
+
+        #container button:last-child:hover {
+            border-color: #ffd2d2;
+            background: #fff5f5;
+            color: #d04444;
+        }
+
+        #completedContainer > .completed-row {
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            color: #566276;
+            background: #fcfcfd;
+        }
+
+        .completed-row .task-copy {
+            color: #59667a;
+            text-decoration: line-through;
+            text-decoration-color: #a6afbe;
+        }
+
+        .completed-badge {
+            padding: 4px 8px;
+            border: 1px solid #d5efdf;
+            border-radius: 999px;
+            background: #f0faf4;
+            color: #287347;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            color: #e7edf7;
+            background: #111827;
+            --ink: #e7edf7;
+            --muted: #a4afc1;
+            --line: #354156;
+            --surface: #1b2535;
+            --shadow: 0 18px 50px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.16);
+        }
+
+        html[data-theme="dark"] body {
+            background:
+                radial-gradient(ellipse at 50% -18%, rgba(86, 119, 255, 0.16), transparent 39rem),
+                #111827;
+        }
+
+        html[data-theme="dark"] .brand-name span:nth-child(1) {
+            color: #e6ecf7;
+        }
+
+        html[data-theme="dark"] .brand-name span:nth-child(2) {
+            color: #a6b1c3;
+        }
+
+        html[data-theme="dark"] .composer,
+        html[data-theme="dark"] .task-panel {
+            border-color: #303c50;
+            background: #1b2535;
+        }
+
+        html[data-theme="dark"] .composer {
+            border-color: #384967;
+            background: linear-gradient(135deg, #1d293b 35%, #202c41 100%);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
+
+        html[data-theme="dark"] .field-label {
+            color: #b6c1d2;
+        }
+
+        html[data-theme="dark"] .composer input,
+        html[data-theme="dark"] #container > .task-row > input[type="text"] {
+            border-color: #465672;
+            background: #141d2b;
+            color: #edf2fb;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+        }
+
+        html[data-theme="dark"] .composer input::placeholder {
+            color: #a1aec2;
+        }
+
+        html[data-theme="dark"] .composer input[type="date"] {
+            color-scheme: dark;
+        }
+
+        html[data-theme="dark"] .composer input:focus,
+        html[data-theme="dark"] #container > .task-row > input[type="text"]:focus {
+            border-color: #8298ff;
+            background: #141d2b;
+            box-shadow: 0 0 0 4px rgba(104, 130, 255, 0.2), 0 3px 8px rgba(0, 0, 0, 0.18);
+        }
+
+        html[data-theme="dark"] .panel-heading {
+            border-bottom-color: #303c50;
+        }
+
+        html[data-theme="dark"] .progress-track {
+            background: #354156;
+        }
+
+        html[data-theme="dark"] #progressCount,
+        html[data-theme="dark"] .progress-summary {
+            color: #b5c0d1;
+        }
+
+        html[data-theme="dark"] #container > .task-row,
+        html[data-theme="dark"] #completedContainer > .completed-row {
+            border-bottom-color: #303c50;
+            color: #c7d1e0;
+        }
+
+        html[data-theme="dark"] #container > .task-row:hover,
+        html[data-theme="dark"] #completedContainer > .completed-row:hover {
+            background: #222f43;
+        }
+
+        html[data-theme="dark"] .task-copy {
+            color: #e5ecf7;
+        }
+
+        html[data-theme="dark"] .task-date {
+            color: #bdc8d8;
+        }
+
+        html[data-theme="dark"] .task-date strong,
+        html[data-theme="dark"] .task-status-label {
+            color: #a5b1c4;
+        }
+
+        html[data-theme="dark"] .task-status {
+            color: #c3cedd;
+        }
+
+        html[data-theme="dark"] #container button,
+        html[data-theme="dark"] #completedContainer button,
+        html[data-theme="dark"] #themeToggle {
+            border-color: #3a465b;
+            background: #202b3d;
+            color: #c5d0e0;
+        }
+
+        html[data-theme="dark"] #container button:hover,
+        html[data-theme="dark"] #completedContainer button:hover,
+        html[data-theme="dark"] #themeToggle:hover {
+            border-color: #657bc8;
+            background: #293752;
+            color: #b8c5ff;
+        }
+
+        html[data-theme="dark"] #container button:last-child:hover {
+            border-color: #8e505b;
+            background: #3a2932;
+            color: #ffb7bf;
+        }
+
+        html[data-theme="dark"] #completedContainer > .completed-row {
+            background: #182232;
+        }
+
+        html[data-theme="dark"] .completed-row .task-copy {
+            color: #a7b3c5;
+            text-decoration-color: #77849a;
+        }
+
+        html[data-theme="dark"] .completed-badge {
+            border-color: #315b47;
+            background: #1d382d;
+            color: #a2e3b8;
+        }
+
+        html[data-theme="dark"] .section-divider {
+            color: #a2aec1;
+        }
+
+        html[data-theme="dark"] .section-divider::after {
+            background: #303c50;
+        }
+
+        html[data-theme="dark"] .empty-icon {
+            border-color: #34415d;
+            background: #222e47;
+            color: #9babff;
+        }
+
+        html[data-theme="dark"] .empty-state h3 {
+            color: #dce5f2;
+        }
+
+        html[data-theme="dark"] .empty-state p,
+        html[data-theme="dark"] .app-footer {
+            color: #a4afc1;
+        }
+
+        html[data-theme="dark"] .app-footer strong {
+            color: #d1dbea;
+        }
+
+        .section-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 22px 0 7px;
+            color: #8a94a5;
+            font-size: 10px;
+            font-weight: 750;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .section-divider::after {
+            height: 1px;
+            flex: 1;
+            background: #eef0f5;
+            content: "";
+        }
+
+        .empty-state {
+            padding: 46px 16px 48px;
+            text-align: center;
+            animation: task-enter 260ms ease both;
+        }
+
+        .empty-icon {
+            display: grid;
+            width: 54px;
+            height: 54px;
+            place-items: center;
+            margin: 0 auto 15px;
+            border: 1px solid #e9edff;
+            border-radius: 17px;
+            background: #f5f7ff;
+            color: var(--blue);
+        }
+
+        .empty-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .empty-state h3 {
+            margin: 0;
+            color: #344054;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .empty-state p {
+            margin: 7px 0 0;
+            color: #8a94a5;
+            font-size: 12px;
+        }
+
+        .app-footer {
+            padding: 22px 12px 0;
+            color: #68758a;
+            font-size: 12px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .app-footer strong {
+            color: #40506a;
+            font-weight: 650;
+        }
+
+        @keyframes task-enter {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 640px) {
+            .app-shell {
+                width: min(100% - 28px, 540px);
+                padding: 28px 0 48px;
+            }
+
+            .topbar {
+                margin-bottom: 36px;
+            }
+
+            .topbar-note {
+                font-size: 11px;
+            }
+
+            .brand {
+                gap: 9px;
+                font-size: 12px;
+                letter-spacing: 0.015em;
+            }
+
+            .brand-name {
+                gap: 3px;
+            }
+
+            .brand-mark {
+                width: 34px;
+                height: 34px;
+                flex: 0 0 auto;
+            }
+
+            .composer {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px 10px;
+                padding: 13px;
+            }
+
+            .field-wrap:first-child {
+                grid-column: 1 / -1;
+            }
+
+            #addBtn {
+                width: 100%;
+                padding: 0 10px;
+            }
+
+            .task-panel {
+                padding: 18px 14px 10px;
+                border-radius: 15px;
+            }
+
+            .panel-heading {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            #container > .task-row,
+            #completedContainer > .completed-row {
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 10px 8px;
+                padding: 12px 4px;
+            }
+
+            .task-copy {
+                grid-column: 1 / -1;
+            }
+
+            .task-actions {
+                justify-self: end;
+            }
+
+            #container > .task-row:hover,
+            #completedContainer > .completed-row:hover {
+                padding-right: 8px;
+                padding-left: 8px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .topbar-note {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="m6 12.5 4 4 8-9" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <span class="brand-name" aria-label="Go to my todo app">
+                    <span>MY</span>
+                    <span>TODO APP</span>
+                </span>
+            </div>
+            <button id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/>
+                    <path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.2-1.4 1.4M6.7 17.3l-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+        </header>
+
+        <main>
+            <section class="page-heading" aria-labelledby="page-title">
+                <p class="eyebrow">Your personal workspace</p>
+                <h1 id="page-title">Make today count.</h1>
+                <p class="subtitle">Keep your priorities clear and make steady progress on what matters.</p>
+            </section>
+
+            <section class="composer" aria-label="Add a task">
+                <div class="field-wrap">
+                    <label class="field-label" for="inputEm">What needs to get done?</label>
+                    <input type="text" id="inputEm" placeholder="Add a task to your list..." autocomplete="off">
+                </div>
+                <div class="field-wrap">
+                    <label class="field-label" for="dateEm">Due date</label>
+                    <input type="date" id="dateEm" aria-label="Task due date">
+                </div>
+                <button id="addBtn" type="button">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                    Add task
+                </button>
+            </section>
+
+            <section class="task-panel" aria-label="Your tasks">
+                <div class="panel-heading">
+                    <h2 class="panel-title">Your tasks</h2>
+                    <div class="progress-summary" aria-live="polite">
+                        <span class="progress-track" aria-hidden="true"><span id="progressBar"></span></span>
+                        <span id="progressCount">0 of 0</span>
+                    </div>
+                </div>
+                <div id="container"></div>
+                <div class="section-divider">Completed</div>
+                <div id="completedContainer"></div>
+            </section>
+        </main>
+        <footer class="app-footer">
+            Developed and designed by <strong>James Kelvin</strong>
+        </footer>
+    </div>
+</body>
+<script>
+
+const inputEm = document.getElementById("inputEm")
+const dateInput = document.getElementById("dateEm")
+const addBtn = document.getElementById("addBtn")
+const themeToggle = document.getElementById("themeToggle")
+const container = document.getElementById("container")
+const compCont = document.getElementById("completedContainer")
+const todo = JSON.parse(localStorage.getItem("task")) || []
+let completed = false
+const completedTasks = JSON.parse(localStorage.getItem("completed")) || []
+
+function setTheme(theme) {
+    document.documentElement.dataset.theme = theme
+    const nextTheme = theme === "dark" ? "light" : "dark"
+    themeToggle.setAttribute("aria-label", `Switch to ${nextTheme} mode`)
+    themeToggle.setAttribute("title", `Switch to ${nextTheme} mode`)
+    localStorage.setItem("theme", theme)
+}
+
+setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light")
+themeToggle.addEventListener("click", () => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")
+})
+
+addBtn.addEventListener("click", addTodo)
+
+function addTodo() {
+    let tasks = inputEm.value;
+    let date = dateInput.value;
+    if(tasks !== "" && date !== "") {
+    todo.push({tasks, completed, date})
+    saveTask()
+    inputEm.value = ""
+    dateInput.value = ""
+    displayTask()
+    console.log(todo)
+    }
+}
+
+function displayTask() {
+    let todoEm = ""
+    if(todo.length === 0) {
+        todoEm = `<div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M7 4.75h8.5L19 8.3v10.95a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2v-11.5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M15 5v4h4M8.5 13h7M8.5 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <h3>A clear space to start</h3>
+            <p>Add your first task above and build a little momentum.</p>
+        </div>`
+    }
+    for(let i = 0; i < todo.length; i++) {
+        let task = todo[i];
+        todoEm += `<p class="task-row">
+            <span class="task-copy">${task.tasks}</span>
+            <span class="task-date"><strong>Due</strong> ${task.date}</span>
+            <label class="task-status"><input type="checkbox" class="check-box" onchange="updateTask(${i})"><span class="task-status-label">Done</span></label>
+            <span class="task-actions">
+                <button onclick="editTask(${i})"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m12.8 4.2 3 3M4 16l3.4-.7L16.3 6.4a1.5 1.5 0 0 0-2.1-2.1L5.3 13.2 4 16Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Edit</button>
+                <button onclick="deleteTask(${i})"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5H6.1L5.5 6m3 2.5v4.5m3-4.5v4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Delete</button>
+            </span>
+        </p>`
+    }
+    container.innerHTML = todoEm
+    updateProgress()
+}
+
+displayTask()
+renderCompTask()
+
+function updateTask(i) {
+todo[i].completed = true;
+if(todo[i].completed === true) {
+    completedTasks.push(todo[i])
+    console.log(completedTasks)
+    deleteTask(i)
+    saveTask()
+    renderCompTask()
+}
+}
+
+function renderCompTask() {
+    let compEm = ""
+    for(let i = 0; i < completedTasks.length; i++) {
+        let completedTask = completedTasks[i]
+        compEm+=`<p class="completed-row">
+            <span class="task-copy">${completedTask.tasks}</span>
+            <span class="task-date"><strong>Due</strong> ${completedTask.date}</span>
+            <span class="completed-badge">Completed</span>
+        </p>`
+    }
+    compCont.innerHTML = compEm
+    updateProgress()
+}
+
+function updateProgress() {
+    let totalTasks = todo.length + completedTasks.length
+    let completedCount = completedTasks.length
+    let percentage = totalTasks === 0 ? 0 : (completedCount / totalTasks) * 100
+    document.getElementById("progressCount").textContent = `${completedCount} of ${totalTasks}`
+    document.getElementById("progressBar").style.width = `${percentage}%`
+}
+
+function deleteTask(i) {
+    todo.splice(i, 1)
+    saveTask(i)
+    displayTask()
+}
+
+function editTask(i) {
+   let htmlEm = container.children;
+   htmlEm = htmlEm[i]
+   htmlEm = `<input type="text" value="${todo[i].tasks}"> <button onclick="saveNewTask(${i})"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 3.5h10l2.5 2.5v10.5H4V3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 3.5v4h6v-4M7 16.5v-5h6v5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Save Task</button>
+   <button onclick="displayTask()" aria-label="Cancel editing"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Cancel</button>`
+   container.children[i].innerHTML = htmlEm;
+   console.log(htmlEm)
+   console.log(`editing ${todo[i].tasks}`)
+}
+
+function saveNewTask(i) {
+    let newTask = container.children[i]
+    newTask = newTask.firstChild.value
+    if(newTask.trim() !== "" && newTask !== todo[i].tasks){
+        todo[i].tasks = newTask;
+        displayTask()
+    }else{
+        window.alert("Enter a new task for update")
+    }
+    console.log(newTask)
+    
+}
+
+function saveTask() {
+    localStorage.setItem("completed", JSON.stringify(completedTasks))
+    localStorage.setItem("task", JSON.stringify(todo))
+}
+
+</script>
+</html>
